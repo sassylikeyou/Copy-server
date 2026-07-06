@@ -1,0 +1,6 @@
+{
+  "name": "MC Host",
+  "description": "Minecraft Server Hosting App",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

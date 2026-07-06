@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="colorBorder" format="color" />
+    <attr name="colorCard" format="color" />
+    <attr name="colorAiPillBg" format="color" />
+    <attr name="colorCardTinted" format="color" />
+    <attr name="colorHighlight" format="color" />
+    <attr name="colorAccent" format="color" />
+    <attr name="colorBackground" format="color" />
+    <attr name="colorButton" format="color" />
+    <attr name="colorSecondaryText" format="color" />
+    <attr name="colorPrimaryText" format="color" />
+    <attr name="colorIcon" format="color" />
+    <attr name="colorPrimary" format="color" />
+    <attr name="colorNavBg" format="color" />
+</resources>
