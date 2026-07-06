@@ -3,21 +3,27 @@ package com.armmc.app
 import android.util.Log
 
 class PumpkinServer {
-    fun executeCommand(command: String): Boolean {
-        Log.d("PumpkinServer", "Executing command: $command")
-        return true
+    companion object {
+        var isLibraryLoaded = false
+        init {
+            try {
+                System.loadLibrary("pumpkin")
+                isLibraryLoaded = true
+                Log.d("PumpkinServer", "libpumpkin.so loaded successfully")
+            } catch (e: UnsatisfiedLinkError) {
+                Log.e("PumpkinServer", "Failed to load libpumpkin.so", e)
+            }
+        }
     }
+
+    external fun executeCommand(command: String): Boolean
     
-    fun startServer(
+    external fun startServer(
         path: String, ip: String, port: Int, viewDistance: Int,
         simulationDistance: Int, maxPlayers: Int, seed: String, motd: String,
         defaultDifficulty: String, defaultGamemode: String, onlineMode: Boolean,
         hardcore: Boolean, whiteList: Boolean, enforceWhitelist: Boolean, whitelistEntries: String
-    ) {
-        Log.d("PumpkinServer", "Starting server at $path on $ip:$port")
-    }
+    )
     
-    fun stopServer() {
-        Log.d("PumpkinServer", "Stopping server")
-    }
+    external fun stopServer()
 }
