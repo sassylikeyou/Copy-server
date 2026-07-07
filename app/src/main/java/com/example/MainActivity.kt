@@ -31,8 +31,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,7 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class ServerViewModel(application: Application) : AndroidViewModel(application) {
+class ServerViewModel : ViewModel() {
     private val _logs = MutableStateFlow<List<String>>(emptyList())
     val logs: StateFlow<List<String>> = _logs.asStateFlow()
 
@@ -93,13 +91,42 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun setupServer() {
+    fun setupServer(serverPath: String) {
         log("Setting up Minecraft server environment...")
-        log("Downloading JRE...")
-        log("Extracting JRE to local storage...")
-        log("Downloading server.jar (Minecraft 1.20)...")
-        log("Setup complete. Server is ready.")
-        _status.value = "Ready"
+        try {
+            val dir = java.io.File(serverPath)
+            if (!dir.exists()) dir.mkdirs()
+            
+            // Accept EULA
+            java.io.File(dir, "eula.txt").writeText("eula=true\n")
+            log("✅ Accepted EULA (eula.txt)")
+            
+            // Create server.properties
+            val props = """
+                server-port=25565
+                online-mode=false
+                motd=A Pumpkin Minecraft Server
+                max-players=20
+            """.trimIndent()
+            java.io.File(dir, "server.properties").writeText(props)
+            log("✅ Created server.properties")
+            
+            // Create pumpkin.toml if needed
+            val toml = """
+                [server]
+                address = "0.0.0.0:25565"
+                authentication = false
+                [logging]
+                level = "info"
+            """.trimIndent()
+            java.io.File(dir, "pumpkin.toml").writeText(toml)
+            log("✅ Created pumpkin.toml")
+            
+            log("Setup complete. Server is ready.")
+            _status.value = "Ready"
+        } catch (e: Exception) {
+            log("❌ Setup Error: ${e.message}")
+        }
     }
 
     fun startServer(serverPath: String) {
@@ -107,36 +134,36 @@ class ServerViewModel(application: Application) : AndroidViewModel(application) 
         _isRunning.value = true
         _status.value = "Starting..."
         _ramUsage.value = "450 MB"
-        log("Starting server via JNI Launcher...")
+        log("Starting server...")
         
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
                 if (!PumpkinServer.isLibraryLoaded) {
-                    throw UnsatisfiedLinkError("libpumpkin.so failed to load. The native library is compiled for arm64-v8a. Please ensure you are running on an arm64-v8a device/emulator.")
+                    throw UnsatisfiedLinkError("libpumpkin.so failed to load.")
                 }
                 val dir = java.io.File(serverPath)
                 if (!dir.exists()) {
                     dir.mkdirs()
                 }
                 serverBridge.startServer(
-                    serverPath,
-                    "0.0.0.0",
-                    25565,
-                    10,
-                    10,
-                    20,
-                    "",
-                    "A Minecraft Server",
-                    "normal",
-                    "survival",
-                    false,
-                    false,
-                    false,
-                    false,
-                    ""
+                    path = serverPath,
+                    ip = "0.0.0.0",
+                    port = 25565,
+                    viewDistance = 10,
+                    simulationDistance = 10,
+                    maxPlayers = 20,
+                    compressionThreshold = 256,
+                    seed = "",
+                    motd = "A Minecraft Server",
+                    difficulty = "normal",
+                    gamemode = "survival",
+                    onlineMode = false,
+                    hardcore = false,
+                    whiteList = false,
+                    enforceWhitelist = false,
+                    whitelistEntries = ""
                 )
-                log("Native launcher invoked successfully.")
-                _ramUsage.value = "850 MB"
+                log("Native startServer invoked successfully.")
                 _ramUsage.value = "1.2 GB"
                 _status.value = "Online"
             } catch (e: Throwable) {
@@ -230,7 +257,8 @@ fun ServerDashboard(viewModel: ServerViewModel) {
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 actions = {
-                    IconButton(onClick = { viewModel.setupServer() }) {
+                    val serverPath = "${context.filesDir.absolutePath}/server"
+                    IconButton(onClick = { viewModel.setupServer(serverPath) }) {
                         Icon(Icons.Default.Settings, contentDescription = "Setup Environment")
                     }
                 }
